@@ -1,0 +1,18 @@
+{
+  "Name": "Housing Alert",
+  "Author": "Neofite",
+  "InternalName": "HousingAlert",
+  "AssemblyVersion": "1.0.5.0",
+  "Description": "Watches the public PaissaDB housing API for open plots on your server and notifies you in game when a plot matches your district and size filter. Favorite plots open a non-modal reminder window.",
+  "Punchline": "Watches PaissaDB for open housing plots and alerts you when a favorite is available.",
+  "DalamudApiLevel": 15,
+  "Tags": [
+    "housing",
+    "utility",
+    "notification"
+  ],
+  "CategoryTags": [
+    "utility"
+  ],
+  "LoadPriority": 0
+}
