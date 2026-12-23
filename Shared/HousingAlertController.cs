@@ -221,6 +221,7 @@ internal sealed class HousingAlertController : IDisposable
         ArgumentNullException.ThrowIfNull(host);
         _host = host;
         _settings = HousingAlertSettings.Load(host.Settings);
+        _favoriteSnoozeUntil = _settings.FavoriteSnoozeUntil;
 
         // The regular check only exists for the three offered intervals. Older or hand-edited
         // values are moved to the nearest one once instead of poll more often than intended.
@@ -730,10 +731,7 @@ internal sealed class HousingAlertController : IDisposable
 
             ImGui.SameLine();
             if (ImGui.Button("Remind me later"))
-            {
-                _favoriteSnoozeUntil = DateTime.Now + ReminderOptions[_reminderOptionIndex].Delay;
-                CloseFavoritePopup();
-            }
+                SnoozeFavoritePopup();
 
             ImGui.SameLine();
             ImGui.SetNextItemWidth(130f);
@@ -756,10 +754,20 @@ internal sealed class HousingAlertController : IDisposable
         if (!open)
         {
             // Closing with the X behaves like "Remind me later".
-            _favoriteSnoozeUntil = DateTime.Now + ReminderOptions[_reminderOptionIndex].Delay;
-            _favoritePopupRequested = false;
-            _favoritePopupPlots = [];
+            SnoozeFavoritePopup();
         }
+    }
+
+    /// <summary>
+    /// Postpones the favorite popup for the selected delay and persists it, so a game or
+    /// plugin restart does not bring the popup back early.
+    /// </summary>
+    private void SnoozeFavoritePopup()
+    {
+        _favoriteSnoozeUntil = DateTime.Now + ReminderOptions[_reminderOptionIndex].Delay;
+        _settings.FavoriteSnoozeUntil = _favoriteSnoozeUntil;
+        SaveSettings();
+        CloseFavoritePopup();
     }
 
     private void RefreshFavoritePopup()

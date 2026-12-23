@@ -1,5 +1,6 @@
 using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace HousingAlert.Shared;
@@ -55,6 +56,9 @@ internal sealed class HousingAlertSettings
     public bool ToastNotification { get; set; } = true;
     public List<HousingFavorite> Favorites { get; set; } = [];
 
+    /// <summary>When "Remind me later" was chosen for the favorite popup; survives a restart.</summary>
+    public DateTime FavoriteSnoozeUntil { get; set; } = DateTime.MinValue;
+
     public static HousingAlertSettings Load(JObject json)
     {
         var defaults = new HousingAlertSettings();
@@ -73,6 +77,7 @@ internal sealed class HousingAlertSettings
             PollMinutes = ReadInt(json, nameof(PollMinutes), defaults.PollMinutes),
             ToastNotification = ReadBool(json, nameof(ToastNotification), defaults.ToastNotification),
             Favorites = ReadFavorites(json),
+            FavoriteSnoozeUntil = ReadDateTime(json, nameof(FavoriteSnoozeUntil)),
         };
     }
 
@@ -90,6 +95,10 @@ internal sealed class HousingAlertSettings
         json[nameof(MaxPrice)] = MaxPrice;
         json[nameof(PollMinutes)] = PollMinutes;
         json[nameof(ToastNotification)] = ToastNotification;
+        if (FavoriteSnoozeUntil > DateTime.MinValue)
+            json[nameof(FavoriteSnoozeUntil)] = FavoriteSnoozeUntil.ToString("o");
+        else
+            json.Remove(nameof(FavoriteSnoozeUntil));
         json[nameof(Favorites)] = new JArray(Favorites.Select(favorite => new JObject
         {
             ["District"] = favorite.DistrictName,
@@ -114,6 +123,28 @@ internal sealed class HousingAlertSettings
 
     private static int ReadInt(JObject json, string key, int fallback)
         => json[key]?.Type == JTokenType.Integer ? json.Value<int>(key) : fallback;
+
+    private static DateTime ReadDateTime(JObject json, string key)
+    {
+        var token = json[key];
+        switch (token?.Type)
+        {
+            // Newtonsoft turns ISO date strings into Date tokens while reading the config.
+            case JTokenType.Date:
+                var date = token.Value<DateTime>();
+                return date.Kind == DateTimeKind.Utc ? date.ToLocalTime() : date;
+            case JTokenType.String:
+                return DateTime.TryParse(
+                    token.Value<string>(),
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind,
+                    out var value)
+                        ? value
+                        : DateTime.MinValue;
+            default:
+                return DateTime.MinValue;
+        }
+    }
 
     private static List<HousingFavorite> ReadFavorites(JObject json)
     {
